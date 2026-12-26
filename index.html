@@ -56,7 +56,6 @@
                             aria-label="Mostrar PIN"
                             title="Mostrar/ocultar PIN"
                         >
-                            <!-- * Ojo abierto (mostrar) -->
                             <svg
                                 id="icon-eye-open"
                                 xmlns="http://www.w3.org/2000/svg"
@@ -74,7 +73,6 @@
                                 ></path>
                                 <circle cx="12" cy="12" r="3"></circle>
                             </svg>
-                            <!-- * Ojo tachado (ocultar) -->
                             <svg
                                 id="icon-eye-closed"
                                 xmlns="http://www.w3.org/2000/svg"
@@ -133,30 +131,33 @@
                     hidden
                 />
 
-                <!-- ? Único botón grande para sacar foto -->
-                <button
-                    type="button"
-                    id="btn-open-source"
-                    class="btn btn-primary btn-capture-big"
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="24"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
+                <!-- ? Botón circular rojo estilo cámara -->
+                <div class="capture-zone">
+                    <button
+                        type="button"
+                        id="btn-open-source"
+                        class="btn-capture-circle"
+                        aria-label="Agregar fotos"
                     >
-                        <path
-                            d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
-                        ></path>
-                        <circle cx="12" cy="13" r="4"></circle>
-                    </svg>
-                    <span>Sacar foto</span>
-                </button>
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="38"
+                            height="38"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path
+                                d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                            ></path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                        </svg>
+                    </button>
+                    <span class="capture-label">Agregar Fotos</span>
+                </div>
 
                 <!-- ? Galería de fotos tomadas -->
                 <div class="photos-section">
@@ -188,7 +189,7 @@
             <section id="view-success" class="card view center-content">
                 <div class="success-icon">✓</div>
                 <h1>¡Enviado!</h1>
-                <p id="success-filename" class="subtitle"></p>
+                <p id="success-filename" class="subtitle success-filename"></p>
                 <button type="button" id="btn-new" class="btn btn-primary">
                     Cargar otro libro
                 </button>

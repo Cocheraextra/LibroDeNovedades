@@ -259,6 +259,8 @@ btnSend.addEventListener("click", async () => {
                 pin: currentPin,
                 fileName,
                 pdfBase64,
+                // * Enviamos las fotos sueltas para que Drive les haga OCR directo
+                photosBase64: photos.map((p) => p.dataUrl.split(",")[1]),
             }),
         });
 

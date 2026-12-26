@@ -10,7 +10,7 @@
     --danger-color: #dc2626;
     --danger-hover: #b91c1c;
     --success-color: #16a34a;
-    --radius: 14px;
+    --radius: 16px;
 }
 
 * {
@@ -18,6 +18,11 @@
     margin: 0;
     padding: 0;
     -webkit-tap-highlight-color: transparent;
+}
+
+/* * Asegura que el atributo hidden funcione siempre (incluye SVGs) */
+[hidden] {
+    display: none !important;
 }
 
 body {
@@ -29,21 +34,21 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 16px;
+    padding: 20px 16px;
 }
 
 /* ! CONTENEDOR Y VISTAS */
 .app-container {
     width: 100%;
-    max-width: 480px;
+    max-width: 440px;
 }
 
 .card {
     background-color: var(--surface-color);
     border: 1px solid var(--border-color);
     border-radius: var(--radius);
-    padding: 24px 20px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+    padding: 28px 24px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
 }
 
 .view {
@@ -61,7 +66,7 @@ body {
 
 /* ? Encabezados */
 .header {
-    margin-bottom: 24px;
+    margin-bottom: 28px;
 }
 
 .header-row {
@@ -72,9 +77,10 @@ body {
 }
 
 h1 {
-    font-size: 1.45rem;
+    font-size: 1.5rem;
     font-weight: 700;
     color: var(--text-main);
+    line-height: 1.2;
 }
 
 h2 {
@@ -83,14 +89,14 @@ h2 {
 }
 
 .subtitle {
-    font-size: 0.92rem;
+    font-size: 0.95rem;
     color: var(--text-muted);
-    margin-top: 4px;
+    margin-top: 6px;
 }
 
 /* ? Input del PIN con botón de ojo */
 .input-group {
-    margin-bottom: 16px;
+    margin-bottom: 20px;
 }
 
 .pin-wrapper {
@@ -102,11 +108,11 @@ h2 {
     font-size: 2rem;
     letter-spacing: 0.45em;
     text-align: center;
-    padding: 14px 48px 14px 48px;
+    padding: 14px 52px;
     border: 2px solid var(--border-color);
     border-radius: 12px;
     outline: none;
-    transition: border-color 0.2s;
+    transition: border-color 0.2s, background-color 0.2s;
     background-color: #f9fafb;
 }
 
@@ -124,7 +130,7 @@ h2 {
     border: none;
     color: var(--text-muted);
     cursor: pointer;
-    padding: 6px;
+    padding: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -135,10 +141,10 @@ h2 {
     color: var(--text-main);
 }
 
-/* ? Botones */
+/* ? Botones generales */
 .btn {
     width: 100%;
-    padding: 14px 16px;
+    padding: 15px 18px;
     font-size: 1rem;
     font-weight: 600;
     border-radius: 12px;
@@ -187,30 +193,64 @@ h2 {
     font-size: 0.92rem;
     font-weight: 600;
     cursor: pointer;
-    padding: 4px 8px;
+    padding: 6px 10px;
 }
 
-/* ? Botón grande principal de captura */
-.btn-capture-big {
+/* ! BOTÓN CIRCULAR ROJO (ESTILO CÁMARA) */
+.capture-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 8px 0 32px;
+}
+
+.btn-capture-circle {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 5px solid #fee2e2;
+    background-color: var(--danger-color);
+    color: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    padding: 18px 20px;
-    font-size: 1.1rem;
-    margin-bottom: 24px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(220, 38, 38, 0.28);
+    transition: transform 0.12s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.btn-capture-circle:hover:not(:disabled) {
+    background-color: var(--danger-hover);
+}
+
+.btn-capture-circle:active:not(:disabled) {
+    transform: scale(0.94);
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+}
+
+.btn-capture-circle:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.capture-label {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-main);
 }
 
 /* ! SECCIÓN DE FOTOS */
 .photos-section {
-    margin-bottom: 20px;
+    margin-bottom: 24px;
 }
 
 .photos-header {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
 }
 
 .badge {
@@ -218,7 +258,7 @@ h2 {
     color: var(--text-main);
     font-size: 0.8rem;
     font-weight: 700;
-    padding: 2px 9px;
+    padding: 3px 10px;
     border-radius: 999px;
 }
 
@@ -226,7 +266,7 @@ h2 {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
-    min-height: 90px;
+    min-height: 96px;
 }
 
 .empty-state {
@@ -234,7 +274,7 @@ h2 {
     text-align: center;
     color: var(--text-muted);
     font-size: 0.9rem;
-    padding: 28px 12px;
+    padding: 32px 14px;
     border: 2px dashed var(--border-color);
     border-radius: 12px;
 }
@@ -291,7 +331,7 @@ h2 {
 .error-msg {
     color: var(--danger-color);
     font-size: 0.9rem;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
     text-align: center;
 }
 
@@ -299,13 +339,13 @@ h2 {
     text-align: center;
     font-size: 0.9rem;
     color: var(--text-muted);
-    margin-bottom: 12px;
+    margin-bottom: 14px;
 }
 
 .success-icon {
-    width: 64px;
-    height: 64px;
-    margin: 0 auto 16px;
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 20px;
     border-radius: 50%;
     background-color: #dcfce7;
     color: var(--success-color);
@@ -314,6 +354,12 @@ h2 {
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+.success-filename {
+    margin-top: 8px;
+    margin-bottom: 28px;
+    word-break: break-word;
 }
 
 .btn-send {
@@ -331,10 +377,6 @@ h2 {
     padding: 16px;
 }
 
-.modal[hidden] {
-    display: none;
-}
-
 .modal-backdrop {
     position: absolute;
     inset: 0;
@@ -348,7 +390,7 @@ h2 {
     max-width: 420px;
     background-color: var(--surface-color);
     border-radius: var(--radius);
-    padding: 22px 20px;
+    padding: 24px 20px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
 }
 
@@ -361,8 +403,8 @@ h2 {
     background-color: #eff6ff;
     border: 1px solid #bfdbfe;
     border-radius: 10px;
-    padding: 12px 14px;
-    margin-bottom: 18px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
     font-size: 0.9rem;
     color: #1e3a8a;
 }
@@ -375,7 +417,7 @@ h2 {
     padding-left: 18px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
 }
 
 .modal-actions {
@@ -395,7 +437,7 @@ h2 {
     padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     max-height: 92dvh;
 }
 
