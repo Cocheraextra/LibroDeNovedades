@@ -31,11 +31,13 @@
             <section id="view-login" class="card view active">
                 <header class="header">
                     <h1>Libro de Novedades</h1>
-                    <p class="subtitle">Ingresá el PIN para cargar las fotos del día</p>
+                    <p class="subtitle">
+                        Ingresá el PIN para cargar las fotos del día
+                    </p>
                 </header>
 
                 <form id="form-pin" autocomplete="off">
-                    <div class="input-group">
+                    <div class="input-group pin-wrapper">
                         <input
                             type="password"
                             id="pin-input"
@@ -46,6 +48,55 @@
                             required
                             autofocus
                         />
+                        <!-- ? Botón ojito para mostrar/ocultar PIN -->
+                        <button
+                            type="button"
+                            id="btn-toggle-pin"
+                            class="btn-eye"
+                            aria-label="Mostrar PIN"
+                            title="Mostrar/ocultar PIN"
+                        >
+                            <!-- * Ojo abierto (mostrar) -->
+                            <svg
+                                id="icon-eye-open"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="22"
+                                height="22"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path
+                                    d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                                ></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <!-- * Ojo tachado (ocultar) -->
+                            <svg
+                                id="icon-eye-closed"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="22"
+                                height="22"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                hidden
+                            >
+                                <path
+                                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"
+                                ></path>
+                                <path
+                                    d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"
+                                ></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
                     </div>
                     <p id="pin-error" class="error-msg" hidden></p>
                     <button type="submit" id="btn-login" class="btn btn-primary">
@@ -66,7 +117,7 @@
                     </button>
                 </header>
 
-                <!-- * Input nativo de cámara (más estable en iPhone y Android) -->
+                <!-- * Inputs nativos ocultos -->
                 <input
                     type="file"
                     id="camera-input"
@@ -74,7 +125,6 @@
                     capture="environment"
                     hidden
                 />
-                <!-- * Input alternativo para elegir de la galería si ya la sacaron -->
                 <input
                     type="file"
                     id="gallery-input"
@@ -83,14 +133,30 @@
                     hidden
                 />
 
-                <div class="actions-grid">
-                    <button type="button" id="btn-camera" class="btn btn-primary">
-                        Sacar foto
-                    </button>
-                    <button type="button" id="btn-gallery" class="btn btn-secondary">
-                        Elegir de galería
-                    </button>
-                </div>
+                <!-- ? Único botón grande para sacar foto -->
+                <button
+                    type="button"
+                    id="btn-open-source"
+                    class="btn btn-primary btn-capture-big"
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path
+                            d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                        ></path>
+                        <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                    <span>Sacar foto</span>
+                </button>
 
                 <!-- ? Galería de fotos tomadas -->
                 <div class="photos-section">
@@ -128,6 +194,87 @@
                 </button>
             </section>
         </main>
+
+        <!-- ! MODAL 1: ELECCIÓN DE ORIGEN + RECOMENDACIÓN DE FOTO -->
+        <div id="modal-source" class="modal" hidden>
+            <div class="modal-backdrop" data-close="modal-source"></div>
+            <div class="modal-content" role="dialog" aria-modal="true">
+                <h3>Agregar foto del libro</h3>
+                <div class="tips-box">
+                    <p><strong>Antes de sacar la foto:</strong></p>
+                    <ul>
+                        <li>Asegurate de que haya <strong>buena iluminación</strong>.</li>
+                        <li>Verificá que la cámara esté <strong>bien enfocada</strong>.</li>
+                        <li>Mantené el celular derecho sobre la hoja y sin sombras.</li>
+                    </ul>
+                </div>
+
+                <div class="modal-actions">
+                    <button
+                        type="button"
+                        id="btn-choose-camera"
+                        class="btn btn-primary"
+                    >
+                        Abrir cámara
+                    </button>
+                    <button
+                        type="button"
+                        id="btn-choose-gallery"
+                        class="btn btn-secondary"
+                    >
+                        Elegir de la galería
+                    </button>
+                    <button
+                        type="button"
+                        class="btn-text modal-cancel"
+                        data-close="modal-source"
+                    >
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ! MODAL 2: PREVISUALIZACIÓN DE IMAGEN -->
+        <div id="modal-preview" class="modal" hidden>
+            <div class="modal-backdrop" data-close="modal-preview"></div>
+            <div
+                class="modal-content modal-preview-content"
+                role="dialog"
+                aria-modal="true"
+            >
+                <div class="preview-header">
+                    <span id="preview-title">Vista previa</span>
+                    <button
+                        type="button"
+                        class="btn-close-preview"
+                        data-close="modal-preview"
+                        aria-label="Cerrar vista previa"
+                    >
+                        ×
+                    </button>
+                </div>
+                <div class="preview-img-wrap">
+                    <img id="preview-img" src="" alt="Vista previa de la foto" />
+                </div>
+                <div class="preview-actions">
+                    <button
+                        type="button"
+                        id="btn-preview-delete"
+                        class="btn btn-danger"
+                    >
+                        Borrar esta foto
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        data-close="modal-preview"
+                    >
+                        Cerrar
+                    </button>
+                </div>
+            </div>
+        </div>
 
         <!-- * Scripts modulares -->
         <script src="js/config.js" defer></script>

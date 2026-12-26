@@ -1,6 +1,7 @@
 // ! CONTROLADOR PRINCIPAL - LIBRO DE NOVEDADES
 let currentPin = "";
 let photos = [];
+let previewPhotoId = null;
 
 // ? Referencias del DOM
 const viewLogin = document.getElementById("view-login");
@@ -11,11 +12,13 @@ const formPin = document.getElementById("form-pin");
 const pinInput = document.getElementById("pin-input");
 const pinError = document.getElementById("pin-error");
 const btnLogin = document.getElementById("btn-login");
+const btnTogglePin = document.getElementById("btn-toggle-pin");
+const iconEyeOpen = document.getElementById("icon-eye-open");
+const iconEyeClosed = document.getElementById("icon-eye-closed");
 
 const todayLabel = document.getElementById("today-label");
 const btnLogout = document.getElementById("btn-logout");
-const btnCamera = document.getElementById("btn-camera");
-const btnGallery = document.getElementById("btn-gallery");
+const btnOpenSource = document.getElementById("btn-open-source");
 const cameraInput = document.getElementById("camera-input");
 const galleryInput = document.getElementById("gallery-input");
 
@@ -27,6 +30,16 @@ const btnSend = document.getElementById("btn-send");
 
 const successFilename = document.getElementById("success-filename");
 const btnNew = document.getElementById("btn-new");
+
+// ? Referencias de modales
+const modalSource = document.getElementById("modal-source");
+const btnChooseCamera = document.getElementById("btn-choose-camera");
+const btnChooseGallery = document.getElementById("btn-choose-gallery");
+
+const modalPreview = document.getElementById("modal-preview");
+const previewTitle = document.getElementById("preview-title");
+const previewImg = document.getElementById("preview-img");
+const btnPreviewDelete = document.getElementById("btn-preview-delete");
 
 // * Inicialización de fecha visible
 function getFormattedDate() {
@@ -54,7 +67,38 @@ function showView(viewElement) {
     viewElement.classList.add("active");
 }
 
+function openModal(modal) {
+    modal.hidden = false;
+}
+
+function closeModal(modal) {
+    modal.hidden = true;
+}
+
+// * Cierre genérico tocando fondo o botón con data-close
+document.querySelectorAll("[data-close]").forEach((el) => {
+    el.addEventListener("click", () => {
+        const targetId = el.getAttribute("data-close");
+        const targetModal = document.getElementById(targetId);
+        if (targetModal) {
+            closeModal(targetModal);
+        }
+    });
+});
+
 todayLabel.textContent = `Fecha: ${getFormattedDate()}`;
+
+// ! MOSTRAR / OCULTAR PIN (OJITO)
+btnTogglePin.addEventListener("click", () => {
+    const isPassword = pinInput.type === "password";
+    pinInput.type = isPassword ? "text" : "password";
+    iconEyeOpen.hidden = isPassword;
+    iconEyeClosed.hidden = !isPassword;
+    btnTogglePin.setAttribute(
+        "aria-label",
+        isPassword ? "Ocultar PIN" : "Mostrar PIN"
+    );
+});
 
 // ! VALIDACIÓN DEL PIN CONTRA APPS SCRIPT
 formPin.addEventListener("submit", async (e) => {
@@ -95,10 +139,22 @@ formPin.addEventListener("submit", async (e) => {
     }
 });
 
-// ! MANEJO DE FOTOS
-btnCamera.addEventListener("click", () => cameraInput.click());
-btnGallery.addEventListener("click", () => galleryInput.click());
+// ! MODAL DE ORIGEN (CÁMARA / GALERÍA)
+btnOpenSource.addEventListener("click", () => {
+    openModal(modalSource);
+});
 
+btnChooseCamera.addEventListener("click", () => {
+    closeModal(modalSource);
+    cameraInput.click();
+});
+
+btnChooseGallery.addEventListener("click", () => {
+    closeModal(modalSource);
+    galleryInput.click();
+});
+
+// ! MANEJO DE FOTOS
 async function handleFiles(fileList) {
     if (!fileList || fileList.length === 0) return;
 
@@ -122,6 +178,21 @@ async function handleFiles(fileList) {
 
 cameraInput.addEventListener("change", (e) => handleFiles(e.target.files));
 galleryInput.addEventListener("change", (e) => handleFiles(e.target.files));
+
+function openPreview(photo, index) {
+    previewPhotoId = photo.id;
+    previewTitle.textContent = `Página ${index + 1}`;
+    previewImg.src = photo.dataUrl;
+    openModal(modalPreview);
+}
+
+btnPreviewDelete.addEventListener("click", () => {
+    if (!previewPhotoId) return;
+    photos = photos.filter((p) => p.id !== previewPhotoId);
+    previewPhotoId = null;
+    closeModal(modalPreview);
+    renderPhotos();
+});
 
 function renderPhotos() {
     photosGrid.innerHTML = "";
@@ -150,10 +221,14 @@ function renderPhotos() {
         removeBtn.className = "btn-remove";
         removeBtn.textContent = "×";
         removeBtn.setAttribute("aria-label", "Borrar foto");
-        removeBtn.addEventListener("click", () => {
+        removeBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
             photos = photos.filter((p) => p.id !== photo.id);
             renderPhotos();
         });
+
+        // * Al tocar la foto se abre la previsualización
+        item.addEventListener("click", () => openPreview(photo, index));
 
         item.appendChild(img);
         item.appendChild(label);
@@ -167,8 +242,7 @@ btnSend.addEventListener("click", async () => {
     if (photos.length === 0) return;
 
     btnSend.disabled = true;
-    btnCamera.disabled = true;
-    btnGallery.disabled = true;
+    btnOpenSource.disabled = true;
     uploadStatus.textContent = "Generando PDF y enviando a Drive...";
     uploadStatus.hidden = false;
 
@@ -202,8 +276,7 @@ btnSend.addEventListener("click", async () => {
         uploadStatus.textContent = `Error: ${err.message}`;
         btnSend.disabled = false;
     } finally {
-        btnCamera.disabled = false;
-        btnGallery.disabled = false;
+        btnOpenSource.disabled = false;
     }
 });
 
@@ -217,6 +290,9 @@ btnLogout.addEventListener("click", () => {
     currentPin = "";
     photos = [];
     pinInput.value = "";
+    pinInput.type = "password";
+    iconEyeOpen.hidden = false;
+    iconEyeClosed.hidden = true;
     renderPhotos();
     uploadStatus.hidden = true;
     showView(viewLogin);
