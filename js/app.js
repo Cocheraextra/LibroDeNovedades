@@ -1,8 +1,7 @@
-// ! CONTROLADOR PRINCIPAL - LIBRO DE NOVEDADES
+// ! CONTROLADOR PRINCIPAL - LIBRO DE NOVEDADES (UTHGRA SASSO)
 let currentPin = "";
 let photos = [];
 let previewPhotoId = null;
-let cropperInstance = null;
 
 // ? Referencias del DOM
 const viewLogin = document.getElementById("view-login");
@@ -39,16 +38,19 @@ const btnChooseGallery = document.getElementById("btn-choose-gallery");
 
 const modalPreview = document.getElementById("modal-preview");
 const previewTitle = document.getElementById("preview-title");
-const previewImg = document.getElementById("preview-img");
 const btnRotateLeft = document.getElementById("btn-rotate-left");
 const btnRotateRight = document.getElementById("btn-rotate-right");
+const btnFlipH = document.getElementById("btn-flip-h");
+const btnCropMode = document.getElementById("btn-crop-mode");
+const btnCropApply = document.getElementById("btn-crop-apply");
+const btnCropCancel = document.getElementById("btn-crop-cancel");
 const btnPreviewSave = document.getElementById("btn-preview-save");
 const btnPreviewDelete = document.getElementById("btn-preview-delete");
 
 const modalPuesto = document.getElementById("modal-puesto");
 const puestoButtons = document.querySelectorAll(".btn-puesto");
 
-// * Inicialización de fecha visible
+// * Fechas y nombres
 function getFormattedDate() {
     const now = new Date();
     const day = String(now.getDate()).padStart(2, "0");
@@ -57,14 +59,25 @@ function getFormattedDate() {
     return `${day}/${month}/${year}`;
 }
 
-// * Nombre de archivo pedido: "Cochera_26-12-26.pdf"
+function getFormattedDateTime() {
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, "0");
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const yyyy = now.getFullYear();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const min = String(now.getMinutes()).padStart(2, "0");
+    return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+}
+
 function getFileName(puesto) {
     const now = new Date();
     const dd = String(now.getDate()).padStart(2, "0");
     const mm = String(now.getMonth() + 1).padStart(2, "0");
     const yy = String(now.getFullYear()).slice(-2);
+    const hh = String(now.getHours()).padStart(2, "0");
+    const min = String(now.getMinutes()).padStart(2, "0");
     const puestoClean = puesto.replace(/\s+/g, "_");
-    return `${puestoClean}_${dd}-${mm}-${yy}.pdf`;
+    return `${puestoClean}_${dd}-${mm}-${yy}_${hh}-${min}.pdf`;
 }
 
 function showView(viewElement) {
@@ -74,32 +87,20 @@ function showView(viewElement) {
     viewElement.classList.add("active");
 }
 
-function destroyCropper() {
-    if (cropperInstance) {
-        cropperInstance.destroy();
-        cropperInstance = null;
-    }
-}
-
 function openModal(modal) {
     modal.hidden = false;
 }
 
 function closeModal(modal) {
-    if (modal === modalPreview) {
-        destroyCropper();
-    }
     modal.hidden = true;
 }
 
-// * Cierre genérico tocando fondo o botón con data-close
 document.querySelectorAll("[data-close]").forEach((el) => {
     el.addEventListener("click", () => {
-        const targetId = el.getAttribute("data-close");
-        const targetModal = document.getElementById(targetId);
-        if (targetModal) {
-            closeModal(targetModal);
-        }
+        const targetModal = document.getElementById(
+            el.getAttribute("data-close")
+        );
+        if (targetModal) closeModal(targetModal);
     });
 });
 
@@ -121,7 +122,6 @@ btnTogglePin.addEventListener("click", () => {
 formPin.addEventListener("submit", async (e) => {
     e.preventDefault();
     const pin = pinInput.value.trim();
-
     if (!pin) return;
 
     pinError.hidden = true;
@@ -134,7 +134,6 @@ formPin.addEventListener("submit", async (e) => {
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({ action: "verify", pin }),
         });
-
         const data = await res.json();
 
         if (!data.ok) {
@@ -157,9 +156,7 @@ formPin.addEventListener("submit", async (e) => {
 });
 
 // ! MODAL DE ORIGEN (CÁMARA / GALERÍA)
-btnOpenSource.addEventListener("click", () => {
-    openModal(modalSource);
-});
+btnOpenSource.addEventListener("click", () => openModal(modalSource));
 
 btnChooseCamera.addEventListener("click", () => {
     closeModal(modalSource);
@@ -196,50 +193,27 @@ async function handleFiles(fileList) {
 cameraInput.addEventListener("change", (e) => handleFiles(e.target.files));
 galleryInput.addEventListener("change", (e) => handleFiles(e.target.files));
 
-// ! EDITOR DE FOTO (ROTAR + RECORTAR CON CROPPER.JS)
-function openPreview(photo, index) {
+// ! EDITOR DE FOTOS (ROTAR, ESPEJEAR, RECORTE OPCIONAL)
+async function openPreview(photo, index) {
     previewPhotoId = photo.id;
     previewTitle.textContent = `Editar página ${index + 1}`;
-    previewImg.src = photo.dataUrl;
+    await PhotoEditor.load(photo.dataUrl);
     openModal(modalPreview);
-
-    destroyCropper();
-    cropperInstance = new Cropper(previewImg, {
-        viewMode: 1,
-        autoCropArea: 1,
-        responsive: true,
-        background: false,
-    });
 }
 
-btnRotateLeft.addEventListener("click", () => {
-    if (cropperInstance) cropperInstance.rotate(-90);
-});
-
-btnRotateRight.addEventListener("click", () => {
-    if (cropperInstance) cropperInstance.rotate(90);
-});
+btnRotateLeft.addEventListener("click", () => PhotoEditor.rotate(-90));
+btnRotateRight.addEventListener("click", () => PhotoEditor.rotate(90));
+btnFlipH.addEventListener("click", () => PhotoEditor.flipHorizontal());
+btnCropMode.addEventListener("click", () => PhotoEditor.enterCropMode());
+btnCropApply.addEventListener("click", () => PhotoEditor.applyCrop());
+btnCropCancel.addEventListener("click", () => PhotoEditor.exitCropMode());
 
 btnPreviewSave.addEventListener("click", () => {
-    if (!cropperInstance || !previewPhotoId) return;
-
-    const canvas = cropperInstance.getCroppedCanvas({
-        maxWidth: CONFIG.MAX_IMAGE_WIDTH,
-        maxHeight: CONFIG.MAX_IMAGE_WIDTH,
-        fillColor: "#FFFFFF",
-    });
-
-    const newDataUrl = canvas.toDataURL("image/jpeg", CONFIG.JPEG_QUALITY);
+    if (!previewPhotoId) return;
+    const edited = PhotoEditor.exportResult();
 
     photos = photos.map((p) =>
-        p.id === previewPhotoId
-            ? {
-                  ...p,
-                  dataUrl: newDataUrl,
-                  width: canvas.width,
-                  height: canvas.height,
-              }
-            : p
+        p.id === previewPhotoId ? { ...p, ...edited } : p
     );
 
     previewPhotoId = null;
@@ -288,7 +262,6 @@ function renderPhotos() {
             renderPhotos();
         });
 
-        // * Al tocar la foto se abre el editor (recortar / rotar)
         item.addEventListener("click", () => openPreview(photo, index));
 
         item.appendChild(img);
@@ -298,7 +271,7 @@ function renderPhotos() {
     });
 }
 
-// ! ENVÍO DEL PDF A GOOGLE DRIVE (ELIGE PUESTO PRIMERO)
+// ! ENVÍO EN DOS PASOS: ANALIZAR CON IA -> SUBIR UN SOLO PDF
 btnSend.addEventListener("click", () => {
     if (photos.length === 0) return;
     openModal(modalPuesto);
@@ -315,13 +288,45 @@ puestoButtons.forEach((btn) => {
 async function uploadLibro(puesto) {
     btnSend.disabled = true;
     btnOpenSource.disabled = true;
-    uploadStatus.textContent = `Subiendo a ${puesto} y leyendo texto...`;
+    uploadStatus.textContent = "Analizando notas con IA...";
     uploadStatus.hidden = false;
 
     try {
-        const dateTitle = getFormattedDate();
+        const photosBase64 = photos.map((p) => p.dataUrl.split(",")[1]);
+
+        let aiData = null;
+        try {
+            const aiRes = await fetch(CONFIG.SCRIPT_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({
+                    action: "analyze",
+                    pin: currentPin,
+                    puesto,
+                    photosBase64,
+                }),
+            });
+            const aiJson = await aiRes.json();
+            if (aiJson.ok) {
+                aiData = aiJson.aiData;
+            }
+        } catch (aiErr) {
+            aiData = null;
+        }
+
+        uploadStatus.textContent = `Guardando PDF en ${puesto}...`;
+        const dateTimeLabel = getFormattedDateTime();
         const fileName = getFileName(puesto);
-        const pdfBase64 = buildPdfBase64(photos, `${dateTitle} - ${puesto}`);
+        const pdfBase64 = buildPdfBase64(
+            photos,
+            dateTimeLabel,
+            puesto,
+            aiData
+        );
+
+        const description = aiData
+            ? `RESUMEN:\n${aiData.resumen}\n\nTRANSCRIPCIÓN:\n${aiData.transcripcion}\n\nPALABRAS CLAVE: ${aiData.palabrasClave}`
+            : "";
 
         const res = await fetch(CONFIG.SCRIPT_URL, {
             method: "POST",
@@ -332,7 +337,7 @@ async function uploadLibro(puesto) {
                 puesto,
                 fileName,
                 pdfBase64,
-                photosBase64: photos.map((p) => p.dataUrl.split(",")[1]),
+                description,
             }),
         });
 
