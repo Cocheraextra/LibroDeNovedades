@@ -2,6 +2,7 @@
 let currentPin = "";
 let photos = [];
 let previewPhotoId = null;
+let cropperInstance = null;
 
 // ? Referencias del DOM
 const viewLogin = document.getElementById("view-login");
@@ -39,7 +40,13 @@ const btnChooseGallery = document.getElementById("btn-choose-gallery");
 const modalPreview = document.getElementById("modal-preview");
 const previewTitle = document.getElementById("preview-title");
 const previewImg = document.getElementById("preview-img");
+const btnRotateLeft = document.getElementById("btn-rotate-left");
+const btnRotateRight = document.getElementById("btn-rotate-right");
+const btnPreviewSave = document.getElementById("btn-preview-save");
 const btnPreviewDelete = document.getElementById("btn-preview-delete");
+
+const modalPuesto = document.getElementById("modal-puesto");
+const puestoButtons = document.querySelectorAll(".btn-puesto");
 
 // * Inicialización de fecha visible
 function getFormattedDate() {
@@ -50,14 +57,14 @@ function getFormattedDate() {
     return `${day}/${month}/${year}`;
 }
 
-function getFileName() {
+// * Nombre de archivo pedido: "Cochera_26-12-26.pdf"
+function getFileName(puesto) {
     const now = new Date();
-    const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, "0");
     const dd = String(now.getDate()).padStart(2, "0");
-    const hh = String(now.getHours()).padStart(2, "0");
-    const min = String(now.getMinutes()).padStart(2, "0");
-    return `Libro_${yyyy}-${mm}-${dd}_${hh}-${min}.pdf`;
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const yy = String(now.getFullYear()).slice(-2);
+    const puestoClean = puesto.replace(/\s+/g, "_");
+    return `${puestoClean}_${dd}-${mm}-${yy}.pdf`;
 }
 
 function showView(viewElement) {
@@ -67,11 +74,21 @@ function showView(viewElement) {
     viewElement.classList.add("active");
 }
 
+function destroyCropper() {
+    if (cropperInstance) {
+        cropperInstance.destroy();
+        cropperInstance = null;
+    }
+}
+
 function openModal(modal) {
     modal.hidden = false;
 }
 
 function closeModal(modal) {
+    if (modal === modalPreview) {
+        destroyCropper();
+    }
     modal.hidden = true;
 }
 
@@ -179,12 +196,56 @@ async function handleFiles(fileList) {
 cameraInput.addEventListener("change", (e) => handleFiles(e.target.files));
 galleryInput.addEventListener("change", (e) => handleFiles(e.target.files));
 
+// ! EDITOR DE FOTO (ROTAR + RECORTAR CON CROPPER.JS)
 function openPreview(photo, index) {
     previewPhotoId = photo.id;
-    previewTitle.textContent = `Página ${index + 1}`;
+    previewTitle.textContent = `Editar página ${index + 1}`;
     previewImg.src = photo.dataUrl;
     openModal(modalPreview);
+
+    destroyCropper();
+    cropperInstance = new Cropper(previewImg, {
+        viewMode: 1,
+        autoCropArea: 1,
+        responsive: true,
+        background: false,
+    });
 }
+
+btnRotateLeft.addEventListener("click", () => {
+    if (cropperInstance) cropperInstance.rotate(-90);
+});
+
+btnRotateRight.addEventListener("click", () => {
+    if (cropperInstance) cropperInstance.rotate(90);
+});
+
+btnPreviewSave.addEventListener("click", () => {
+    if (!cropperInstance || !previewPhotoId) return;
+
+    const canvas = cropperInstance.getCroppedCanvas({
+        maxWidth: CONFIG.MAX_IMAGE_WIDTH,
+        maxHeight: CONFIG.MAX_IMAGE_WIDTH,
+        fillColor: "#FFFFFF",
+    });
+
+    const newDataUrl = canvas.toDataURL("image/jpeg", CONFIG.JPEG_QUALITY);
+
+    photos = photos.map((p) =>
+        p.id === previewPhotoId
+            ? {
+                  ...p,
+                  dataUrl: newDataUrl,
+                  width: canvas.width,
+                  height: canvas.height,
+              }
+            : p
+    );
+
+    previewPhotoId = null;
+    closeModal(modalPreview);
+    renderPhotos();
+});
 
 btnPreviewDelete.addEventListener("click", () => {
     if (!previewPhotoId) return;
@@ -227,7 +288,7 @@ function renderPhotos() {
             renderPhotos();
         });
 
-        // * Al tocar la foto se abre la previsualización
+        // * Al tocar la foto se abre el editor (recortar / rotar)
         item.addEventListener("click", () => openPreview(photo, index));
 
         item.appendChild(img);
@@ -237,19 +298,30 @@ function renderPhotos() {
     });
 }
 
-// ! ENVÍO DEL PDF A GOOGLE DRIVE
-btnSend.addEventListener("click", async () => {
+// ! ENVÍO DEL PDF A GOOGLE DRIVE (ELIGE PUESTO PRIMERO)
+btnSend.addEventListener("click", () => {
     if (photos.length === 0) return;
+    openModal(modalPuesto);
+});
 
+puestoButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+        const puesto = btn.getAttribute("data-puesto");
+        closeModal(modalPuesto);
+        uploadLibro(puesto);
+    });
+});
+
+async function uploadLibro(puesto) {
     btnSend.disabled = true;
     btnOpenSource.disabled = true;
-    uploadStatus.textContent = "Generando PDF y enviando a Drive...";
+    uploadStatus.textContent = `Subiendo a ${puesto} y leyendo texto...`;
     uploadStatus.hidden = false;
 
     try {
         const dateTitle = getFormattedDate();
-        const fileName = getFileName();
-        const pdfBase64 = buildPdfBase64(photos, dateTitle);
+        const fileName = getFileName(puesto);
+        const pdfBase64 = buildPdfBase64(photos, `${dateTitle} - ${puesto}`);
 
         const res = await fetch(CONFIG.SCRIPT_URL, {
             method: "POST",
@@ -257,9 +329,9 @@ btnSend.addEventListener("click", async () => {
             body: JSON.stringify({
                 action: "upload",
                 pin: currentPin,
+                puesto,
                 fileName,
                 pdfBase64,
-                // * Enviamos las fotos sueltas para que Drive les haga OCR directo
                 photosBase64: photos.map((p) => p.dataUrl.split(",")[1]),
             }),
         });
@@ -270,7 +342,7 @@ btnSend.addEventListener("click", async () => {
             throw new Error(data.error || "No se pudo subir el archivo.");
         }
 
-        successFilename.textContent = `Archivo guardado: ${fileName}`;
+        successFilename.textContent = `Guardado en ${puesto}: ${fileName}`;
         photos = [];
         renderPhotos();
         showView(viewSuccess);
@@ -280,7 +352,7 @@ btnSend.addEventListener("click", async () => {
     } finally {
         btnOpenSource.disabled = false;
     }
-});
+}
 
 // ? Navegación auxiliar
 btnNew.addEventListener("click", () => {

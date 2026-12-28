@@ -16,6 +16,16 @@
         />
         <meta property="og:type" content="website" />
 
+        <!-- * Cropper.js para recortar y rotar fotos en celular -->
+        <link
+            rel="stylesheet"
+            href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css"
+        />
+        <script
+            src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"
+            defer
+        ></script>
+
         <!-- * CSS separado -->
         <link rel="stylesheet" href="css/styles.css" />
 
@@ -236,7 +246,7 @@
             </div>
         </div>
 
-        <!-- ! MODAL 2: PREVISUALIZACIÓN DE IMAGEN -->
+        <!-- ! MODAL 2: PREVISUALIZACIÓN Y EDICIÓN (ROTAR / RECORTAR) -->
         <div id="modal-preview" class="modal" hidden>
             <div class="modal-backdrop" data-close="modal-preview"></div>
             <div
@@ -245,7 +255,7 @@
                 aria-modal="true"
             >
                 <div class="preview-header">
-                    <span id="preview-title">Vista previa</span>
+                    <span id="preview-title">Editar foto</span>
                     <button
                         type="button"
                         class="btn-close-preview"
@@ -255,23 +265,103 @@
                         ×
                     </button>
                 </div>
+
                 <div class="preview-img-wrap">
                     <img id="preview-img" src="" alt="Vista previa de la foto" />
                 </div>
+
+                <!-- ? Controles de rotación -->
+                <div class="editor-tools">
+                    <button
+                        type="button"
+                        id="btn-rotate-left"
+                        class="btn btn-secondary btn-tool"
+                    >
+                        ↺ Rotar izq.
+                    </button>
+                    <button
+                        type="button"
+                        id="btn-rotate-right"
+                        class="btn btn-secondary btn-tool"
+                    >
+                        ↻ Rotar der.
+                    </button>
+                </div>
+
+                <!-- ? Guardar cambios o borrar -->
                 <div class="preview-actions">
+                    <button
+                        type="button"
+                        id="btn-preview-save"
+                        class="btn btn-primary"
+                    >
+                        Guardar cambios
+                    </button>
                     <button
                         type="button"
                         id="btn-preview-delete"
                         class="btn btn-danger"
                     >
-                        Borrar esta foto
+                        Borrar foto
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ! MODAL 3: SELECCIÓN DE PUESTO ANTES DE GUARDAR -->
+        <div id="modal-puesto" class="modal" hidden>
+            <div class="modal-backdrop" data-close="modal-puesto"></div>
+            <div class="modal-content" role="dialog" aria-modal="true">
+                <h3>¿A qué puesto va este libro?</h3>
+                <p class="subtitle modal-subtitle">
+                    Se guardará en su carpeta dentro de Libro de Novedades.
+                </p>
+
+                <div class="puestos-grid">
+                    <button
+                        type="button"
+                        class="btn btn-secondary btn-puesto"
+                        data-puesto="Cochera"
+                    >
+                        Cochera
                     </button>
                     <button
                         type="button"
-                        class="btn btn-secondary"
-                        data-close="modal-preview"
+                        class="btn btn-secondary btn-puesto"
+                        data-puesto="Club Playa"
                     >
-                        Cerrar
+                        Club Playa
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-secondary btn-puesto"
+                        data-puesto="Casa Deportista"
+                    >
+                        Casa Deportista
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-secondary btn-puesto"
+                        data-puesto="Explanada"
+                    >
+                        Explanada
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-secondary btn-puesto"
+                        data-puesto="Varios"
+                    >
+                        Varios
+                    </button>
+                </div>
+
+                <div class="modal-actions">
+                    <button
+                        type="button"
+                        class="btn-text modal-cancel"
+                        data-close="modal-puesto"
+                    >
+                        Cancelar
                     </button>
                 </div>
             </div>
